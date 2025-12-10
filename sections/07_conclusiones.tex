@@ -1,0 +1,42 @@
+\section{Conclusiones}
+
+La arquitectura de base de datos implementada para el sistema de agendamiento de citas ElectroHuila demuestra la aplicabilidad exitosa de principios de diseño relacional, patrones arquitectónicos modernos, y tecnologías ORM en sistemas empresariales del sector público. Las conclusiones principales de este trabajo son:
+
+\subsection{Logros Técnicos}
+
+El esquema relacional de 22 tablas normalizadas a 3NF proporciona una base sólida para la integridad de datos y mantenibilidad del sistema. La combinación de normalización rigurosa con desnormalizaciones estratégicas logra un balance efectivo entre consistencia de datos y rendimiento de consultas.
+
+La implementación mediante Entity Framework Core 9.0 demostró capacidad de abstracción efectiva, permitiendo portabilidad entre cuatro gestores de bases de datos diferentes (Oracle, SQL Server, PostgreSQL, MySQL) con un único modelo de dominio. Esto reduce significativamente el riesgo tecnológico y facilita migraciones futuras.
+
+Las características de auditoría temporal y soft deletes implementadas cumplen con requerimientos de trazabilidad del sector público, proporcionando capacidad de análisis retrospectivo sin comprometer el rendimiento de operaciones transaccionales.
+
+\subsection{Aplicabilidad del Modelo RBAC}
+
+El modelo de control de acceso basado en roles (RBAC) implementado mediante las tablas USERS, ROLES, PERMISSIONS, USER\_ROLES y ROLE\_PERMISSIONS proporciona flexibilidad y granularidad adecuadas para gestionar permisos en un sistema multiusuario complejo. Este diseño es extensible para incorporar permisos adicionales sin modificar el esquema base.
+
+\subsection{Optimización y Rendimiento}
+
+Las pruebas de rendimiento confirmaron que el uso estratégico de índices, consultas AsNoTracking, y patrones de carga eager vs. lazy produce tiempos de respuesta aceptables para el volumen de transacciones esperado. El overhead introducido por Entity Framework Core es compensado por la productividad ganada en desarrollo y mantenimiento.
+
+\subsection{Consideraciones para Oracle Database}
+
+Las particularidades de Oracle Database, especialmente la conversión de tipos booleanos a NUMBER(1) y las convenciones de nomenclatura en mayúsculas, requieren configuraciones específicas que fueron implementadas exitosamente mediante Fluent API. Estas adaptaciones no comprometieron la portabilidad del modelo de dominio.
+
+\subsection{Recomendaciones para Trabajo Futuro}
+
+Futuras iteraciones del sistema deberían considerar:
+
+\begin{itemize}
+    \item Implementación de particionamiento horizontal en tablas de alto crecimiento (APPOINTMENTS, AUDIT\_LOGS).
+    \item Incorporación de cifrado a nivel de columna para datos sensibles, cumpliendo con la Ley 1581 de 2012.
+    \item Evaluación de caché distribuido (Redis) para datos de catálogo de alta frecuencia de lectura.
+    \item Implementación de estrategias de respaldo y recuperación ante desastres específicas para Oracle Database.
+    \item Análisis de migración a microservicios con bases de datos descentralizadas por contexto acotado.
+\end{itemize}
+
+\subsection{Aporte al Conocimiento}
+
+Este trabajo aporta un caso de estudio documentado de diseño de base de datos para sistemas de agendamiento PQR en el sector público colombiano, implementado con tecnologías actuales (.NET, Entity Framework Core, Oracle Database). El enfoque de Arquitectura Limpia aplicado a la capa de persistencia es replicable en dominios similares.
+
+La experiencia adquirida en la adaptación de Entity Framework Core para Oracle Database, particularmente en el manejo de tipos booleanos y convenciones de nomenclatura, constituye conocimiento práctico valioso para la comunidad de desarrolladores .NET que trabajan con este gestor de bases de datos.
+

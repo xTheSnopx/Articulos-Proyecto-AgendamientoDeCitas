@@ -1,0 +1,19 @@
+\section{Introducción}
+
+El sistema de agendamiento de citas ElectroHuila representa un caso de estudio significativo en el diseño de bases de datos para sistemas de gestión de Peticiones, Quejas y Reclamos (PQR) en empresas de servicios públicos. La complejidad inherente a este dominio requiere una arquitectura de datos robusta que soporte múltiples dimensiones: gestión de citas, usuarios con diferentes roles y permisos, sucursales distribuidas geográficamente, categorización de servicios, y trazabilidad completa de las solicitudes ciudadanas.
+
+El diseño de la base de datos enfrentó varios desafíos técnicos fundamentales. Primero, la necesidad de modelar relaciones complejas entre 22 entidades del dominio, manteniendo la integridad referencial y la consistencia transaccional. Segundo, la implementación sobre Oracle Database, que requiere adaptaciones específicas como la conversión de tipos booleanos a NUMBER(1) y el uso de convenciones de nomenclatura en mayúsculas. Tercero, la aplicación de principios de Arquitectura Limpia y Domain-Driven Design, que demandan una separación clara entre el modelo de dominio y la persistencia física.
+
+El esquema relacional diseñado contempla las siguientes áreas funcionales principales:
+
+\textbf{Gestión de Identidad y Acceso:} Tablas para usuarios, roles, permisos, y asignaciones rol-permiso, implementando un modelo de control de acceso basado en roles (RBAC).
+
+\textbf{Gestión de Citas:} Entidades para citas, estados de citas, y cancelaciones, con campos de auditoría temporal y soft deletes para trazabilidad histórica.
+
+\textbf{Gestión de Clientes:} Información de clientes, tipos de clientes, y relaciones con sus solicitudes PQR.
+
+\textbf{Organización Territorial:} Sucursales, departamentos, ciudades y sus interrelaciones jerárquicas.
+
+\textbf{Servicios y Categorías:} Clasificación de servicios ofrecidos, categorías PQR, y tipos de PQR.
+
+La implementación se realizó mediante Entity Framework Core 9.0, aprovechando su capacidad de abstracción para soportar múltiples proveedores de bases de datos (Oracle, SQL Server, PostgreSQL, MySQL), mientras se mantiene un código de dominio agnóstico a la tecnología de persistencia. Este enfoque garantiza portabilidad y facilita la evolución futura del sistema.

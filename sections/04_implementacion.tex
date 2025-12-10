@@ -1,0 +1,58 @@
+\section{Implementación}
+
+La implementación de la arquitectura de base de datos del sistema ElectroHuila se estructuró en cuatro fases fundamentales, aplicando principios de diseño de bases de datos relacionales y patrones de arquitectura empresarial.
+
+\subsection{Diseño del Esquema Relacional}
+
+El esquema de base de datos se diseñó siguiendo un proceso riguroso de análisis del dominio y normalización. Las 22 tablas principales se organizaron en grupos funcionales cohesivos:
+
+\textbf{Módulo de Seguridad (5 tablas):} USERS, ROLES, PERMISSIONS, USER\_ROLES, ROLE\_PERMISSIONS. Implementa un sistema RBAC completo con relaciones muchos-a-muchos entre usuarios-roles y roles-permisos. Cada usuario puede tener múltiples roles, y cada rol múltiples permisos granulares.
+
+\textbf{Módulo de Citas (3 tablas):} APPOINTMENTS, APPOINTMENT\_STATUSES, APPOINTMENT\_CANCELLATIONS. La tabla APPOINTMENTS actúa como entidad central del sistema, relacionándose con clientes, sucursales y servicios. Se incluyen campos de auditoría (CreatedAt, UpdatedAt, DeletedAt) y un campo booleano IsDeleted para implementar soft deletes.
+
+\textbf{Módulo de Clientes (2 tablas):} CLIENTS, CLIENT\_TYPES. Gestiona la información de los ciudadanos que solicitan citas, con clasificación por tipo de cliente (persona natural, empresa, entidad pública).
+
+\textbf{Módulo Territorial (3 tablas):} BRANCHES, DEPARTMENTS, CITIES. Modela la estructura geográfica de las sucursales de ElectroHuila, con relaciones jerárquicas departamento-ciudad-sucursal.
+
+\textbf{Módulo de Servicios (3 tablas):} SERVICES, PQR\_CATEGORIES, PQR\_TYPES. Clasifica los servicios disponibles y las categorías de PQR (Peticiones, Quejas, Reclamos).
+
+\textbf{Tablas de Configuración (6 tablas):} GENERAL\_SETTINGS, NOTIFICATIONS, AUDIT\_LOGS, entre otras. Soportan funcionalidades transversales del sistema.
+
+El proceso de normalización alcanzó la Tercera Forma Normal (3NF), eliminando dependencias transitivas y garantizando la integridad de datos. Sin embargo, se aplicaron desnormalizaciones estratégicas en campos de uso frecuente (como nombres de cliente en la tabla de citas) para optimizar el rendimiento de consultas de lectura.
+
+\subsection{Configuración de Entity Framework Core}
+
+La implementación del ORM se realizó mediante configuraciones Fluent API en clases separadas, siguiendo el patrón de configuración por entidad. Aspectos clave incluyen:
+
+\textbf{Conversión de tipos booleanos para Oracle:} Se implementó una conversión automática de propiedades bool a NUMBER(1), dado que Oracle no soporta nativamente el tipo BOOLEAN en versiones anteriores a 23c. Esto se logró mediante value converters personalizados.
+
+\textbf{Convenciones de nomenclatura:} Se configuró el modelo para usar nombres de tabla y columna en mayúsculas, cumpliendo con las convenciones estándar de Oracle Database (APPOINTMENTS, USER\_ID, IS\_DELETED).
+
+\textbf{Índices de rendimiento:} Se definieron índices en claves de negocio frecuentemente consultadas: Email en USERS, DocumentNumber en CLIENTS, AppointmentDate en APPOINTMENTS, y claves foráneas de todas las relaciones.
+
+\textbf{Configuración de relaciones:} Se establecieron relaciones uno-a-muchos y muchos-a-muchos con cascada de eliminación configurada según las reglas de negocio. Por ejemplo, eliminar un cliente no elimina sus citas históricas (soft delete), pero eliminar un rol elimina sus asignaciones de permisos.
+
+\subsection{Implementación del Patrón Repository}
+
+Se implementó el patrón Repository genérico con especializaciones por entidad, proporcionando una abstracción entre la lógica de negocio y el acceso a datos. Los repositorios incluyen:
+
+Métodos de consulta con AsNoTracking para operaciones de solo lectura, mejorando el rendimiento.
+
+Especificaciones (Specification pattern) para construir consultas complejas de forma reutilizable.
+
+Soporte para paginación, filtrado y ordenamiento mediante expresiones lambda.
+
+Manejo transaccional mediante Unit of Work, garantizando atomicidad en operaciones que afectan múltiples tablas.
+
+\subsection{Estrategias de Optimización}
+
+Se aplicaron varias técnicas de optimización de rendimiento:
+
+\textbf{Consultas proyectadas:} Uso de Select para recuperar solo los campos necesarios, reduciendo el tráfico de red.
+
+\textbf{Carga eager vs lazy:} Configuración selectiva de Include para evitar el problema N+1 en relaciones.
+
+\textbf{Consultas compiladas:} Pre-compilación de consultas frecuentes para reducir overhead de análisis.
+
+\textbf{Particionamiento lógico:} Uso de DeletedAt y IsDeleted para separar registros activos de históricos sin comprometer la integridad referencial.
+

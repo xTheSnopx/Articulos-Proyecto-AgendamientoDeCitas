@@ -1,0 +1,52 @@
+\section{Discusión}
+
+La arquitectura de base de datos implementada para el sistema ElectroHuila presenta varias decisiones de diseño significativas que merecen análisis detallado, considerando sus ventajas, limitaciones y alternativas.
+
+\subsection{Decisiones de Diseño y Trade-offs}
+
+\textbf{Normalización vs. Rendimiento:} La decisión de normalizar a 3NF proporciona beneficios claros en integridad de datos y reducción de redundancia. Sin embargo, esto implica un mayor número de JOINs en consultas complejas. Para mitigar este impacto, se aplicaron desnormalizaciones controladas en campos de alta frecuencia de lectura, como nombres de cliente en la tabla de citas. Esta decisión reduce el número de JOINs en las consultas más comunes (listado de citas) a expensas de mayor complejidad en las actualizaciones.
+
+\textbf{Soft Deletes vs. Hard Deletes:} La implementación de soft deletes mediante los campos IsDeleted y DeletedAt permite mantener un historial completo de datos, esencial para auditorías y análisis retrospectivos. El costo es un incremento en el tamaño de la base de datos y la necesidad de filtrar registros eliminados en cada consulta. Se implementaron query filters globales en Entity Framework Core para automatizar este filtrado, reduciendo la posibilidad de errores.
+
+\textbf{Timestamps de Auditoría:} Los campos CreatedAt, UpdatedAt y DeletedAt en todas las tablas principales proporcionan trazabilidad temporal completa. Esta decisión incrementa el ancho de cada fila en aproximadamente 24 bytes, pero es fundamental para cumplir con requerimientos de auditoría del sector público.
+
+\subsection{Oracle Database vs. Alternativas}
+
+La elección de Oracle Database como gestor principal se basó en varios factores:
+
+\textbf{Ventajas:} Rendimiento probado en sistemas empresariales de alta concurrencia, características avanzadas de seguridad (Virtual Private Database, Data Redaction), capacidades de particionamiento para escalabilidad horizontal, y soporte técnico empresarial.
+
+\textbf{Desafíos:} Costo de licenciamiento significativo, curva de aprendizaje más pronunciada, particularidades como la ausencia de tipo BOOLEAN nativo (resuelta mediante conversión a NUMBER(1)), y complejidad en la configuración de alta disponibilidad.
+
+\textbf{Comparación con PostgreSQL:} PostgreSQL ofrece características similares sin costo de licencia, soporte nativo de tipos de datos más amplio (incluyendo BOOLEAN, JSON, arrays), y una comunidad activa. Sin embargo, Oracle proporciona mejor rendimiento en operaciones de escritura intensiva y transacciones complejas, según benchmarks de TPC-C.
+
+\textbf{Comparación con SQL Server:} SQL Server presenta mejor integración con ecosistemas Microsoft y herramientas de desarrollo .NET. La elección de Oracle se justifica por su independencia de plataforma y mayor presencia en el sector público colombiano.
+
+\subsection{Entity Framework Core: Ventajas y Limitaciones}
+
+El uso de Entity Framework Core como ORM proporciona abstracción de base de datos y productividad en desarrollo, pero introduce consideraciones importantes:
+
+\textbf{Ventajas:} Code-first migrations facilitan el versionamiento del esquema, LINQ proporciona type safety en consultas, y el patrón Unit of Work simplifica el manejo transaccional. La portabilidad multi-proveedor resultó exitosa en pruebas con cuatro DBMS diferentes.
+
+\textbf{Limitaciones:} El overhead de abstracción genera consultas SQL menos optimizadas que las escritas manualmente. En consultas críticas de rendimiento, puede ser necesario usar SQL directo mediante FromSqlRaw. El seguimiento de cambios (change tracking) consume memoria significativa en operaciones masivas, mitigado mediante AsNoTracking.
+
+\subsection{Escalabilidad y Consideraciones Futuras}
+
+El diseño actual soporta adecuadamente la carga esperada inicial (estimada en 1,000 citas diarias), pero requiere consideraciones para escalabilidad:
+
+\textbf{Particionamiento horizontal:} Las tablas de citas y auditoría son candidatas para particionamiento por rango de fechas, separando datos históricos de activos.
+
+\textbf{Réplicas de lectura:} Implementar réplicas de solo lectura para consultas de reportes y análisis, descargando la base de datos principal.
+
+\textbf{Caché distribuido:} Datos de catálogo (departamentos, ciudades, servicios) pueden almacenarse en Redis para reducir consultas a la base de datos.
+
+\subsection{Seguridad y Cumplimiento Normativo}
+
+El modelo RBAC implementado proporciona control de acceso granular, cumpliendo con principios de least privilege. Sin embargo, para cumplir completamente con la Ley 1581 de 2012 (Protección de Datos Personales en Colombia), se requieren implementaciones adicionales:
+
+Cifrado de campos sensibles (documentos de identidad, información de contacto).
+
+Mecanismos de anonimización para cumplir con el derecho al olvido.
+
+Logs de acceso a datos personales para auditorías de cumplimiento.
+
